@@ -1,0 +1,10 @@
+# Minimal CrunchDAO cloud dependencies (push with --no-pip-freeze).
+# Verify all packages/versions against the whitelisted list on Crunch Hub before running.
+# Note: vigra and fastfilters are Linux-only builds from https://wheels.crunchdao.com/simple
+# (already used by Crunch's cloud environment / official_baseline.ipynb).
+crunch-broad-liver-1[feature-extraction]>=0.2.0
+numpy
+pandas
+tifffile
+torch
+tqdm

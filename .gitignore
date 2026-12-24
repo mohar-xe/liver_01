@@ -1,0 +1,65 @@
+# Python bytecode, build artifacts & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Secrets, tokens & local auth state
+.env
+.env.*
+!.env.example
+.crunch/
+*.token
+*.key
+*.pem
+kaggle.json
+credentials*.json
+*secret*.json
+
+# Competition datasets & large image/array files
+data/
+*.tif
+*.tiff
+*.tif.gz
+*.npy
+*.npz
+
+# Model checkpoints, weights & local resources
+checkpoints/
+resources/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+*.pkl
+*.joblib
+
+# Generated outputs, archives & Crunch staging folder
+prediction/
+bodipy_work/
+dist/
+.crunch_staging/
+*.tar
+*.tar.gz
+*.zip
+*.parquet
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
