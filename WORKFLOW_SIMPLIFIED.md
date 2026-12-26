@@ -53,9 +53,11 @@ Result:
 - Run started 15:33:08 UTC, ended 17:21:45 UTC (1 h 48 m 36 s), exit code 0.
 - Training: BODIPY loss 0.009949 → 0.002934 (1,453.6 s); MitoTracker loss 0.009434 → 0.004343 (1,273.4 s), 50,000 cells × 2 epochs each.
 - Inference: 1,151 batches, 3.06 s/it, 58 min 36 s.
-- Prediction 127831 is still `checking`; `crunch leaderboard` shows `no target` (not ranked yet).
+- Prediction 127831 is `successful`; scoring was skipped because no target is resolved yet; `crunch leaderboard` shows `no target` (not ranked yet).
+- Run traces: train GPU avg 76% (peak 100%), infer GPU avg 40% (peak 100%); CPU avg 7% train / 53% infer; RAM peak 4.84 GiB of 120 GiB; VRAM peak 5.54 GiB.
+- Baseline saved in `experiments/results.csv` (`exp0_dual_unet_baseline`).
 - Quota used 1 h 48 m 36 s, 13 h 11 m 24 s remaining.
 
 ### Box Utilization Patch (planned)
 
-Log analysis shows the GPU was mostly idle: training ran at ~2 it/s (batch 32) and inference at 3 s per batch (64 cells). Main causes: `num_threads: 4` of 32 cores, `DataLoader(num_workers=0)`, small batches, and serial CPU work (feature extraction, DINO embedding, gzip/tar write). Planned fix: raise threads to 16–32, add loader workers, raise batch sizes to 128 / 128–256, increase feature pool and background workers, then train more cells and epochs with the saved time.
+Log analysis shows training ran at ~2 it/s (batch 32) and inference at 3 s per batch (64 cells). Traces show the GPU reached peak 100% (train avg 76%, infer avg 40%), while CPU and RAM stayed low. Main causes: `num_threads: 4` of 32 cores, `DataLoader(num_workers=0)`, small batches, and serial CPU work (feature extraction, DINO embedding, gzip/tar write) during inference. Planned fix: raise threads to 16–32, add loader workers, raise batch sizes to 128 / 128–256, increase feature pool and background workers, then train more cells and epochs with the saved time.

@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-24  
 **Project path:** `C:\Users\Oviyazhini\broad-liver-bodipy`  
 **Competition target:** CrunchDAO Broad Liver 1 (`broad-liver-1`, project `outside-quail`)  
-**Status (updated 2026-12-26):** Local checks, real-package smoke test, and real local `crunch test` all pass. Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is still in `checking` status, so no scores or leaderboard rank exist yet.
+**Status (updated 2026-12-26):** Local checks, real-package smoke test, and real local `crunch test` all pass. Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is `successful`, but Crunch skipped scoring because no target is resolved yet. `crunch leaderboard` shows no target, so no score or rank exists yet.
 
 **Exp 0 real run facts:**
 - Submission #1: `Exp 0: dual single-channel U-Net baseline (BODIPY + MitoTracker)`, pushed from `.crunch_staging` (`crunch push --no-pip-freeze --main-file main.py`).
@@ -11,7 +11,10 @@
 - Training: BODIPY 50,000 of 578,262 cells, 1,562 batches/epoch, 2 epochs, loss 0.009949 → 0.002934, 1,453.6 s. MitoTracker same settings, loss 0.009434 → 0.004343, 1,273.4 s.
 - Inference: 1,151 batches, 3.06 s/it, 58 min 36 s (`prediction_images.tar` 2.71 GB, `prediction_embedding.parquet` 339 MB, `prediction_features.parquet` 13.3 MB).
 - Quota used: 1 h 48 m 36 s of 15 h; 13 h 11 m 24 s left after the run.
-- **Box utilization finding:** the GPU was mostly idle. Training ran at ~65–80 cells/s (~2 it/s per batch of 32) and inference at ~21 cells/s (3.06 s per batch of 64). Causes: `num_threads: 4` on a 32-core box, `DataLoader` with `num_workers=0`, small batches (`32`/`64`), and serial CPU work in the inference loop. The **Box Utilization Patch** plan is in Section 9.
+- Prediction 127831: status `successful`; scoring skipped (valid=true, success=none) because no target of the data release is resolved yet. `crunch leaderboard` output: `leaderboard: no target`. No score and no rank yet.
+- Run traces: train GPU avg 76% (peak 100%), infer GPU avg 40% (peak 100%); CPU avg 7% train / 53% infer; RAM peak 4.84 GiB of 120 GiB; VRAM peak 5.54 GiB.
+- **Baseline record:** the `exp0_dual_unet_baseline` row in `experiments/results.csv` is the saved baseline for later comparison.
+- **Box utilization finding:** the first log-only reading said the GPU was mostly idle. Run traces correct this: the GPU was busy (train avg 76%, peak 100%), but inference left GPU average at 40% and held CPU at 53%. CPU and RAM were lightly used in training. Causes: `num_threads: 4`, `DataLoader` with `num_workers=0`, small batches (`32`/`64`), and serial CPU work in the inference loop. The **Box Utilization Patch** plan is in Section 9.
 
 ---
 
@@ -187,7 +190,7 @@ powershell -ExecutionPolicy Bypass -File scripts/stage_crunch.ps1
 
 ## 9. Box Utilization Patch (Planned)
 
-Run 153699 used only a small part of the `gcp-gpu` box (32 cores, 128 GB RAM, T4 GPU). The U-Net has 7.77M parameters and a 31 MB checkpoint, so the GPU work is small. Measured limits:
+Run 153699 used only a small part of the `gcp-gpu` box (32 cores, 128 GB RAM, T4 GPU). Traces show: train GPU avg 76% (peak 100%), infer GPU avg 40% (peak 100%), CPU avg 7% train / 53% infer, RAM peak 4.84 GiB of 120 GiB, VRAM peak 5.54 GiB. The U-Net has 7.77M parameters and a 31 MB checkpoint. Measured limits:
 
 | Phase | Log evidence | Throughput |
 |---|---|---|
