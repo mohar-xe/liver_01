@@ -75,6 +75,8 @@ def train_bodipy(
 
     set_seed(seed)
     generator = torch.Generator().manual_seed(seed)
+    if dev.startswith("cuda"):
+        torch.backends.cudnn.benchmark = True
 
     t0 = time.perf_counter()
     input_scales = channel_scales(dataset, "inputs", seed, sample_size=sample_size)
@@ -108,6 +110,7 @@ def train_bodipy(
         shuffle=True,
         drop_last=True,
         generator=generator,
+        pin_memory=dev.startswith("cuda"),
     )
     if len(loader) == 0:
         raise ValueError(
@@ -129,9 +132,16 @@ def train_bodipy(
             batch_losses: list[float] = []
 
             for batch in tqdm(loader, desc=f"epoch {epoch + 1}/{epochs}", leave=False):
-                x = model_inputs(batch.inputs.to(dev), batch.condition.to(dev), input_scales)
-                y = batch.target[:, BODIPY_INDEX : BODIPY_INDEX + 1].to(dev) / target_scales_t
-                visible = batch.visible.to(dev)
+                x = model_inputs(
+                    batch.inputs.to(dev, non_blocking=True),
+                    batch.condition.to(dev, non_blocking=True),
+                    input_scales,
+                )
+                y = (
+                    batch.target[:, BODIPY_INDEX : BODIPY_INDEX + 1].to(dev, non_blocking=True)
+                    / target_scales_t
+                )
+                visible = batch.visible.to(dev, non_blocking=True)
 
                 x, y, visible = apply_batch_rot90(x, y, visible, generator, mode=rotation_aug)
 

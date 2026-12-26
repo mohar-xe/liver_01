@@ -88,8 +88,12 @@ def infer(
 
     cfg = _load_config() if bodipy_config is None else bodipy_config
     device = resolve_device()
-    batch_size = int(cfg.get("infer_batch_size", 64))
-    num_threads = int(cfg.get("num_threads", 4))
+    batch_size = int(cfg.get("infer_batch_size", 128))
+    num_threads = int(cfg.get("num_threads", 16))
+    feature_processes = cfg.get("feature_extract_processes", None)
+    background_workers = int(cfg.get("background_workers", 4))
+    if device.startswith("cuda"):
+        torch.backends.cudnn.benchmark = True
 
     def measure_and_write(cell_ids, images, embeddings, cell_masks, nucleus_masks) -> None:
         features = np.asarray(feature_extractor.measure(images, cell_masks, nucleus_masks), dtype=np.float64)
@@ -105,8 +109,8 @@ def infer(
 
     with (
         _use_batched_loader(dataset, batch_size=batch_size, num_threads=num_threads, device=device) as loader,
-        FeatureExtractorPool(feature_models_directory_path) as feature_extractor,
-        ThreadPoolExecutor(2) as background,
+        FeatureExtractorPool(feature_models_directory_path, processes=feature_processes) as feature_extractor,
+        ThreadPoolExecutor(background_workers) as background,
     ):
         bodipy_model, input_scales, target_scales, _ = load_bodipy_model(model_directory_path, device)
         embedder = DinoEmbedder(dino_directory_path, device)
@@ -135,7 +139,7 @@ def infer(
             measuring.append(
                 background.submit(measure_and_write, batch.cell_id, images, embeddings, cell_masks, nucleus_masks)
             )
-            if len(measuring) > 2:
+            if len(measuring) > background_workers:
                 measuring.popleft().result()
 
         for future in measuring:

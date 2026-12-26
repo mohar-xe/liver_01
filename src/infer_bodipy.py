@@ -284,7 +284,11 @@ def _use_batched_loader(
         torch.set_num_threads(2)
     try:
         with make_threaded_dataset(dataset, num_threads=num_threads) as cells:
-            yield torch.utils.data.DataLoader(cells, batch_size=batch_size)
+            yield torch.utils.data.DataLoader(
+                cells,
+                batch_size=batch_size,
+                pin_memory=device.startswith("cuda"),
+            )
     finally:
         torch.set_num_threads(cpu_threads)
 
@@ -298,7 +302,11 @@ def predict_bodipy_images_batch(
     device: str,
 ) -> np.ndarray:
     """Predict [B, 256, 256] uint16 BODIPY counts for one batch."""
-    x = model_inputs(inputs.to(device), condition.to(device), input_scales)
+    x = model_inputs(
+        inputs.to(device, non_blocking=True),
+        condition.to(device, non_blocking=True),
+        input_scales,
+    )
     scales = torch.as_tensor(target_scales, dtype=torch.float32).view(1, -1, 1, 1)
     with torch.no_grad():
         raw = model(x)

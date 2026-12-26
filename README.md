@@ -7,7 +7,7 @@ Code repository for the CrunchDAO **Metabolic Liver Disease Machine Learning Com
 - **Combined CrunchDAO entrypoint:** `main.py` → `integration/submission_adapter.py`
 - **Untouched reference baseline:** [`official_baseline.ipynb`](official_baseline.ipynb) (`70,808` bytes, downloaded reference copy — do not modify)
 
-> **Current status (2026-12-26):** Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is `successful`, but Crunch skipped scoring because no target is resolved yet; `crunch leaderboard` shows no target, so there is no score or rank yet. Run traces show the GPU reached 100% peak (train avg 76%, infer avg 40%), while CPU (7% train, 53% infer) and RAM (4.84 of 120 GiB) were lightly used. The planned fix is the *Box Utilization Patch* below and in [`HANDOFF.md`](HANDOFF.md). See [`WORKFLOW_SIMPLIFIED.md`](WORKFLOW_SIMPLIFIED.md) for the exact commands used.
+> **Current status (2026-12-26):** Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is `successful`, but Crunch skipped scoring because no target is resolved yet; `crunch leaderboard` shows no target, so there is no score or rank yet. Run traces show the GPU reached 100% peak (train avg 76%, infer avg 40%), while CPU (7% train, 53% infer) and RAM (4.84 of 120 GiB) were lightly used. The *Box Utilization Patch* below and in [`HANDOFF.md`](HANDOFF.md) is applied locally and passes `scripts/verify_local.py`, but it has not yet run on Crunch. See [`WORKFLOW_SIMPLIFIED.md`](WORKFLOW_SIMPLIFIED.md) for the exact commands used.
 
 ## Repository Structure
 
@@ -63,7 +63,7 @@ Note: `crunch-broad-liver-1[feature-extraction]>=0.2.0` (along with Linux-only w
 - **Run traces:** train GPU avg 76% (peak 100%), infer GPU avg 40% (peak 100%); CPU avg 7% (train) and 53% (infer); RAM peak 4.84 GiB of 120 GiB; VRAM peak 5.54 GiB.
 - **Baseline saved:** this record and the `exp0_dual_unet_baseline` row in `experiments/results.csv` are the comparison baseline for later runs.
 
-## Box Utilization Patch (Planned, Not Applied Yet)
+## Box Utilization Patch (Applied Locally, Not Yet Run on Crunch)
 
 The run log shows the box was underused:
 
@@ -83,12 +83,15 @@ Root causes found in code, configs, and run traces:
 
 Correction to the first log-only reading: run traces show the GPU was not mostly idle. Train GPU average was 76% (peak 100%) and infer GPU average was 40% (peak 100%). The box was still lightly used in CPU, RAM, and VRAM.
 
-Planned changes before the next submission:
+Applied changes (2026-12-26):
 
-1. Raise `num_threads` to 16–32 in both configs and add DataLoader worker processes.
-2. Raise training `batch_size` to 128 and `infer_batch_size` to 128–256; enable `pin_memory` and non-blocking GPU copies.
-3. Tune `FeatureExtractorPool` process count and background prefetch depth in `integration/submission_adapter.py`.
-4. Spend the saved time on more cells and epochs.
+1. `num_threads` raised from 4 to 16 in both configs (data loading threads).
+2. Training `batch_size` raised from 32 to 64 (safe for T4 16 GB VRAM) and `infer_batch_size` from 64 to 128.
+3. `pin_memory=True` and non-blocking GPU copies added in both training loops, the inference loader, and both batch predictors. `torch.backends.cudnn.benchmark=True` is set on CUDA.
+4. `feature_extract_processes: 24` and `background_workers: 4` added to configs and used in `integration/submission_adapter.py` (feature pool processes and background write queue depth).
+5. Training cell count and epochs are unchanged (50,000 cells × 2 epochs per branch), so this run is a direct speed comparison against Exp 0.
+
+Local check: `scripts/verify_local.py` passes. The cloud run is not started yet, so the speed gain is not measured yet.
 
 ## Next Steps
 

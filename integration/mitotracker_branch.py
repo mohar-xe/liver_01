@@ -87,6 +87,8 @@ def train_mitotracker(
 
     set_seed(seed)
     generator = torch.Generator().manual_seed(seed)
+    if dev.startswith("cuda"):
+        torch.backends.cudnn.benchmark = True
 
     t0 = time.perf_counter()
     input_scales = channel_scales(dataset, "inputs", seed, sample_size=sample_size)
@@ -120,6 +122,7 @@ def train_mitotracker(
         shuffle=True,
         drop_last=True,
         generator=generator,
+        pin_memory=dev.startswith("cuda"),
     )
     if len(loader) == 0:
         raise ValueError(
@@ -142,9 +145,16 @@ def train_mitotracker(
             batch_losses: list[float] = []
 
             for batch in tqdm(loader, desc=f"mito epoch {epoch + 1}/{epochs}", leave=False):
-                x = model_inputs(batch.inputs.to(dev), batch.condition.to(dev), input_scales)
-                y = batch.target[:, MITOTRACKER_INDEX : MITOTRACKER_INDEX + 1].to(dev) / target_scales_t
-                visible = batch.visible.to(dev)
+                x = model_inputs(
+                    batch.inputs.to(dev, non_blocking=True),
+                    batch.condition.to(dev, non_blocking=True),
+                    input_scales,
+                )
+                y = (
+                    batch.target[:, MITOTRACKER_INDEX : MITOTRACKER_INDEX + 1].to(dev, non_blocking=True)
+                    / target_scales_t
+                )
+                visible = batch.visible.to(dev, non_blocking=True)
 
                 x, y, visible = apply_batch_rot90(x, y, visible, generator, mode=rotation_aug)
 
@@ -270,7 +280,11 @@ def predict_mitotracker_images_batch(
     device: str,
 ) -> np.ndarray:
     """Predict [B, 256, 256] uint16 MitoTracker counts for one batch."""
-    x = model_inputs(inputs.to(device), condition.to(device), input_scales)
+    x = model_inputs(
+        inputs.to(device, non_blocking=True),
+        condition.to(device, non_blocking=True),
+        input_scales,
+    )
     scales = torch.as_tensor(target_scales, dtype=torch.float32).view(1, -1, 1, 1)
     with torch.no_grad():
         raw = model(x)

@@ -155,8 +155,9 @@ def _install_mock_crunch_package() -> dict[str, Any]:
             return {name: float(i) for i, name in enumerate(BODIPY_FEATS)}
 
     class FeatureExtractorPool:
-        def __init__(self, path: str):
+        def __init__(self, path: str, processes: int | None = None):
             self.path = path
+            self.processes = processes
 
         def __enter__(self):
             return self

@@ -188,7 +188,7 @@ powershell -ExecutionPolicy Bypass -File scripts/stage_crunch.ps1
 
 ---
 
-## 9. Box Utilization Patch (Planned)
+## 9. Box Utilization Patch (Applied Locally, 2026-12-26)
 
 Run 153699 used only a small part of the `gcp-gpu` box (32 cores, 128 GB RAM, T4 GPU). Traces show: train GPU avg 76% (peak 100%), infer GPU avg 40% (peak 100%), CPU avg 7% train / 53% infer, RAM peak 4.84 GiB of 120 GiB, VRAM peak 5.54 GiB. The U-Net has 7.77M parameters and a 31 MB checkpoint. Measured limits:
 
@@ -198,18 +198,21 @@ Run 153699 used only a small part of the `gcp-gpu` box (32 cores, 128 GB RAM, T4
 | MitoTracker training | 1,562 batches/epoch, ~10 min/epoch | ~80 cells/s |
 | Inference | 1,151 batches, `3.06 s/it`, 58 min 36 s | ~21 cells/s |
 
-Root causes in the current code/configs:
+Root causes in the old code/configs:
 
-1. `num_threads: 4` in `configs/baseline_bodipy.json` and `configs/baseline_mitotracker.json`; 28 of 32 cores are unused for data loading.
+1. `num_threads: 4` in `configs/baseline_bodipy.json` and `configs/baseline_mitotracker.json`; 28 of 32 cores were unused for data loading.
 2. `torch.utils.data.DataLoader` uses the default `num_workers=0`; batches are collated one at a time in the main process.
 3. `batch_size: 32` and `infer_batch_size: 64` are small for a T4 with 16 GB of memory.
 4. `integration/submission_adapter.py` runs U-Net prediction, `DinoEmbedder.embed_targets`, `FeatureExtractorPool.measure`, and writer calls in one serial chain with a 2-worker background pool.
 5. Training used 50,000 of 578,262 cells and 2 epochs while the run took 1 h 48 m mostly waiting on I/O and CPU.
 
-Planned patch (in order):
+Applied changes:
 
-1. Set `num_threads` to 16–32 in both configs and add DataLoader worker processes (with a safe `persistent_workers` setting).
-2. Set training `batch_size` to 128 and `infer_batch_size` to 128–256; add `pin_memory=True` and non-blocking copies to GPU.
-3. Raise `FeatureExtractorPool` process count and background queue depth in `integration/submission_adapter.py`.
-4. Re-test with `scripts/verify_local.py` and the real local `crunch test`, then push submission #2 and compare wall-clock time per epoch in the run log.
-5. Use the saved time for more training cells and epochs.
+1. `num_threads` set to 16 in both configs.
+2. Training `batch_size` set to 64 (safe for T4 16 GB VRAM) and `infer_batch_size` set to 128.
+3. `pin_memory=True` and non-blocking GPU copies added in `src/train_bodipy.py`, `integration/mitotracker_branch.py`, `src/infer_bodipy.py`, and `integration/submission_adapter.py`; `torch.backends.cudnn.benchmark=True` set on CUDA.
+4. `feature_extract_processes: 24` and `background_workers: 4` added to configs; `integration/submission_adapter.py` passes processes to `FeatureExtractorPool` and uses 4 background workers with 4 in-flight batches.
+5. `scripts/verify_local.py` mock updated for the `processes` argument; all local checks pass.
+6. Training cell count and epochs are unchanged (50,000 cells × 2 epochs per branch), so the next run is a direct speed comparison against Exp 0.
+
+Not yet verified on Crunch: the cloud speed gain and the VRAM fit at batch 64 / infer batch 128. Check the next run log and `crunch run traces` after it ends.

@@ -58,6 +58,8 @@ Result:
 - Baseline saved in `experiments/results.csv` (`exp0_dual_unet_baseline`).
 - Quota used 1 h 48 m 36 s, 13 h 11 m 24 s remaining.
 
-### Box Utilization Patch (planned)
+### Box Utilization Patch (applied locally, 2026-12-26)
 
-Log analysis shows training ran at ~2 it/s (batch 32) and inference at 3 s per batch (64 cells). Traces show the GPU reached peak 100% (train avg 76%, infer avg 40%), while CPU and RAM stayed low. Main causes: `num_threads: 4` of 32 cores, `DataLoader(num_workers=0)`, small batches, and serial CPU work (feature extraction, DINO embedding, gzip/tar write) during inference. Planned fix: raise threads to 16–32, add loader workers, raise batch sizes to 128 / 128–256, increase feature pool and background workers, then train more cells and epochs with the saved time.
+Log analysis shows training ran at ~2 it/s (batch 32) and inference at 3 s per batch (64 cells). Traces show the GPU reached peak 100% (train avg 76%, infer avg 40%), while CPU and RAM stayed low. Main causes: `num_threads: 4` of 32 cores, `DataLoader(num_workers=0)`, small batches, and serial CPU work (feature extraction, DINO embedding, gzip/tar write) during inference.
+
+Applied: `num_threads` 4 → 16, training `batch_size` 32 → 64, `infer_batch_size` 64 → 128, `pin_memory` and non-blocking GPU copies, `cudnn.benchmark=True` on CUDA, `feature_extract_processes: 24`, `background_workers: 4`. Cell count and epochs stay at 50,000 × 2 per branch. `scripts/verify_local.py` passes. Not yet run on Crunch.
