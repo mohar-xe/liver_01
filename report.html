@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broad Liver 1 — Problem / Actions / Next</title>
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f3f2ec;
+    --white: #ffffff;
+    --gray-1: #e7e6df;
+    --gray-2: #cdccc4;
+    --gray-3: #9a9992;
+    --mid: #565550;
+    --line: 3px solid var(--ink);
+    --shadow: 8px 8px 0 var(--ink);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(10,10,10,0.05) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(10,10,10,0.05) 39px 40px);
+    color: var(--ink);
+    font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .display {
+    font-family: Impact, "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+    line-height: 0.95;
+    margin: 0;
+  }
+
+  a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { background: var(--ink); color: var(--paper); }
+
+  /* ---------- top ticker ---------- */
+  .ticker {
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: var(--line);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 9px 0;
+  }
+  .ticker-track {
+    display: inline-block;
+    padding-left: 16px;
+  }
+  .ticker-track span { margin-right: 34px; }
+  .ticker-track b { background: var(--paper); color: var(--ink); padding: 1px 6px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    background: var(--white);
+    border-bottom: 6px solid var(--ink);
+    padding: 18px clamp(16px, 4vw, 56px) 34px;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    justify-content: space-between;
+    border-bottom: var(--line);
+    padding-bottom: 10px;
+    margin-bottom: 26px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-size: clamp(46px, 10vw, 128px);
+  }
+  .hero h1 .outline {
+    color: var(--white);
+    -webkit-text-stroke: 2px var(--ink);
+    text-shadow: 6px 6px 0 var(--gray-2);
+  }
+  .hero-sub {
+    max-width: 780px;
+    margin: 22px 0 26px;
+    font-size: clamp(15px, 1.8vw, 19px);
+    font-weight: 700;
+  }
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .status {
+    border: var(--line);
+    padding: 12px 14px;
+    background: var(--paper);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .status b {
+    display: block;
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.01em;
+    margin-bottom: 3px;
+  }
+  .status.done { background: var(--ink); color: var(--paper); }
+  .status.local { background: repeating-linear-gradient(135deg, var(--white) 0 8px, var(--gray-2) 8px 16px); }
+  .status.pending { background: var(--white); }
+
+  /* ---------- layout ---------- */
+  main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 46px clamp(14px, 4vw, 48px) 80px;
+    display: grid;
+    gap: 72px;
+  }
+
+  section { scroll-margin-top: 20px; }
+
+  .section-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 18px;
+    row-gap: 8px;
+    border-bottom: 6px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: clamp(64px, 10vw, 118px);
+    line-height: 0.8;
+    color: var(--white);
+    -webkit-text-stroke: 2px var(--ink);
+  }
+  .section-head h2 { font-size: clamp(30px, 5vw, 58px); }
+  .section-kicker {
+    grid-column: 2;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mid);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .stack { display: grid; gap: 22px; }
+
+  .panel {
+    background: var(--white);
+    border: var(--line);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+  }
+  .panel.flat { box-shadow: 4px 4px 0 var(--ink); }
+  .panel.dark { background: var(--ink); color: var(--paper); }
+  .panel.dark .panel-label { border-color: var(--paper); color: var(--paper); }
+  .panel.dark .muted { color: var(--gray-2); }
+
+  .panel-label {
+    display: inline-block;
+    border: 2px solid var(--ink);
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .panel h3 {
+    font-size: clamp(20px, 2.2vw, 27px);
+    margin-bottom: 10px;
+  }
+  .panel p { margin: 0 0 10px; }
+  .panel p:last-child { margin-bottom: 0; }
+  .muted { color: var(--mid); }
+  .small { font-size: 12px; }
+
+  .tag-big {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .tag-big.light {
+    background: var(--paper);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+
+  ul.brut {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+  ul.brut li {
+    position: relative;
+    padding-left: 20px;
+    font-size: 13px;
+  }
+  ul.brut li::before {
+    content: "■";
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 10px;
+  }
+
+  /* ---------- pipeline svg ---------- */
+  .pipeline-wrap {
+    border: var(--line);
+    background: var(--white);
+    box-shadow: var(--shadow);
+    padding: 16px 14px 8px;
+    margin: 24px 0 22px;
+  }
+  .pipeline-wrap svg { width: 100%; height: auto; display: block; }
+  .pipeline-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 20px;
+    border-top: 2px solid var(--ink);
+    margin-top: 8px;
+    padding-top: 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+  }
+
+  /* ---------- stacked runtime bar ---------- */
+  .runtime-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .big-number {
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: clamp(36px, 5vw, 58px);
+    line-height: 0.9;
+  }
+  .big-number small {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .stacked-bar {
+    display: flex;
+    width: 100%;
+    height: 62px;
+    border: var(--line);
+    overflow: hidden;
+    margin: 14px 0 16px;
+  }
+  .stacked-bar .seg {
+    height: 100%;
+    border-right: 2px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .stacked-bar .seg:last-child { border-right: 0; }
+  .seg.s1 { background: var(--ink); color: var(--paper); }
+  .seg.s2 { background: var(--gray-2); color: var(--ink); }
+  .seg.s3 { background: repeating-linear-gradient(135deg, var(--white) 0 9px, var(--gray-1) 9px 18px); color: var(--ink); }
+  .seg.s4 { background: var(--white); color: var(--ink); }
+
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    font-size: 12px;
+  }
+  .legend-row {
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px dashed var(--gray-3);
+    padding-bottom: 5px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink);
+    background: var(--white);
+  }
+  .swatch.s1 { background: var(--ink); }
+  .swatch.s2 { background: var(--gray-2); }
+  .swatch.s3 { background: repeating-linear-gradient(135deg, var(--white) 0 3px, var(--gray-3) 3px 6px); }
+  .legend-row b { font-variant-numeric: tabular-nums; }
+
+  /* ---------- resource meters ---------- */
+  .meters { display: grid; gap: 14px; margin-top: 14px; }
+  .meter-row {
+    display: grid;
+    grid-template-columns: minmax(100px, 130px) 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .meter-name { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .meter {
+    position: relative;
+    height: 24px;
+    border: 2px solid var(--ink);
+    background: var(--white);
+  }
+  .meter-fill {
+    height: 100%;
+    background: var(--ink);
+  }
+  .meter-fill.striped {
+    background: repeating-linear-gradient(135deg, var(--ink) 0 6px, var(--gray-3) 6px 12px);
+  }
+  .meter-value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 88px;
+    text-align: right;
+  }
+  .meter-note { font-size: 11px; color: var(--mid); margin-top: 4px; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    background: var(--ink);
+    color: var(--paper);
+    border: var(--line);
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .callout .stamp {
+    border: 2px solid var(--paper);
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .callout p { margin: 0; font-size: 13px; }
+  .callout b { color: var(--white); }
+
+  /* ---------- exp0 stats ---------- */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .stat {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    padding: 12px 14px;
+    min-height: 94px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .stat .k {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+  .stat .v {
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: clamp(24px, 3vw, 36px);
+    line-height: 0.95;
+  }
+  .stat .s { font-size: 11px; color: var(--mid); }
+
+  .loss-block { display: grid; gap: 18px; }
+  .loss-branch { border-top: 2px solid var(--ink); padding-top: 12px; }
+  .loss-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .loss-head .drop {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+  .loss-row {
+    display: grid;
+    grid-template-columns: 46px 1fr 68px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    margin-bottom: 5px;
+  }
+  .loss-track {
+    height: 14px;
+    border: 2px solid var(--ink);
+    background: var(--white);
+  }
+  .loss-fill { height: 100%; background: var(--ink); }
+  .loss-fill.dim {
+    background: repeating-linear-gradient(135deg, var(--ink) 0 5px, var(--gray-3) 5px 10px);
+  }
+  .loss-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  /* ---------- before / after table ---------- */
+  .patch-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .patch-table th, .patch-table td {
+    border: 2px solid var(--ink);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .patch-table th {
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .patch-table td:nth-child(2) { color: var(--mid); white-space: nowrap; font-weight: 700; }
+  .patch-table td:nth-child(3) { font-weight: 700; white-space: nowrap; }
+  .patch-table td:nth-child(3)::before { content: "→ "; }
+  .patch-table tr:nth-child(even) td { background: var(--gray-1); }
+
+  .pill {
+    display: inline-block;
+    border: 2px solid var(--ink);
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pill.solid { background: var(--ink); color: var(--paper); }
+  .pill.hatch { background: repeating-linear-gradient(135deg, var(--white) 0 4px, var(--gray-2) 4px 8px); }
+
+  /* ---------- roadmap ---------- */
+  .track {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    border: var(--line);
+    background: var(--white);
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .track-step {
+    padding: 16px 16px 18px;
+    border-right: 3px solid var(--ink);
+    position: relative;
+  }
+  .track-step:last-child { border-right: 0; }
+  .track-step .phase {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .track-step h3 { font-size: 22px; margin-bottom: 6px; }
+  .track-step p { margin: 0; font-size: 12px; }
+  .track-step.current { background: var(--ink); color: var(--paper); }
+  .track-step.current .phase { color: var(--gray-2); }
+  .track-step.next { background: repeating-linear-gradient(135deg, var(--white) 0 10px, var(--gray-1) 10px 20px); }
+
+  .priority-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .priority {
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: 30px;
+    line-height: 0.8;
+    border: var(--line);
+    padding: 6px 9px;
+    background: var(--paper);
+  }
+  .priority.p0 { background: var(--ink); color: var(--paper); }
+  .priority.p1 { background: var(--gray-2); }
+  .priority.p2 { background: var(--white); }
+
+  .road-card {
+    background: var(--white);
+    border: var(--line);
+    padding: 16px 16px 18px;
+    box-shadow: 4px 4px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+  }
+  .road-card h3 { font-size: 19px; margin-bottom: 8px; }
+  .road-card p { font-size: 12px; margin: 0 0 8px; }
+  .road-card .metric {
+    margin-top: auto;
+    border-top: 2px dashed var(--gray-3);
+    padding-top: 8px;
+    font-size: 11px;
+  }
+  .road-card .metric b { text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ---------- footer ---------- */
+  footer {
+    border-top: 6px solid var(--ink);
+    background: var(--white);
+    padding: 24px clamp(14px, 4vw, 48px) 40px;
+    font-size: 12px;
+  }
+  .footer-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 24px;
+  }
+  footer h4 {
+    font-family: Impact, "Arial Black", sans-serif;
+    text-transform: uppercase;
+    font-size: 18px;
+    margin: 0 0 8px;
+  }
+  footer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+  footer li::before { content: "↳ "; font-weight: 700; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 980px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .status-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .track-step:nth-child(2) { border-right: 0; }
+    .track-step:nth-child(1), .track-step:nth-child(2) { border-bottom: 3px solid var(--ink); }
+    .footer-inner { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr; }
+    .section-head { grid-template-columns: 1fr; align-items: start; }
+    .section-kicker { grid-column: 1; }
+    .callout { grid-template-columns: 1fr; }
+    .legend { grid-template-columns: 1fr; }
+    .meter-row { grid-template-columns: 1fr; gap: 4px; }
+    .meter-value { text-align: left; }
+    .patch-table { font-size: 11px; }
+    .patch-table td:nth-child(2), .patch-table td:nth-child(3) { white-space: normal; }
+  }
+
+  @media print {
+    body { background: var(--white); }
+    .panel, .pipeline-wrap, .callout, .track, .road-card, .status { box-shadow: none; }
+    main { gap: 44px; }
+    .panel, .road-card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span><b>MAIN</b> = MERGED FEATURE BRANCH @ b0262c8</span>
+    <span><b>EXP 0</b> RUN 153699 · EXIT 0 · 1h 48m 36s</span>
+    <span><b>SCORE</b> PENDING — NO TARGET RESOLVED</span>
+    <span><b>PATCH</b> APPLIED LOCALLY · NOT YET ON CRUNCH</span>
+    <span><b>BOX</b> 32 CORES · T4 GPU · 128 GB RAM</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="hero-top">
+    <span>CrunchDAO / Broad Liver 1</span>
+    <span>Dual-channel BODIPY + MitoTracker</span>
+    <span>2026-12-26</span>
+  </div>
+  <h1>DUAL-CHANNEL<br><span class="outline">U-NET BASELINE</span></h1>
+  <p class="hero-sub">
+    A visual record of the problem, what we built and ran, and what to do next.
+    <br>All numbers come from run 153699 and the committed handoff docs.
+  </p>
+  <div class="status-strip">
+    <div class="status done"><b>EXP 0 ✓</b>Ran on gcp-gpu · exit 0</div>
+    <div class="status done"><b>MERGE ✓</b>main = feature/broad-liver-bodipy</div>
+    <div class="status local"><b>PATCH ◐</b>Applied locally · verify_local passes</div>
+    <div class="status pending"><b>SCORE ?</b>No target resolved yet</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= 01 PROBLEM ================= -->
+  <section id="problem">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>The Problem</h2>
+      <p class="section-kicker">Predict two fluorescence channels per cell, match a strict submission contract, and use the GPU box efficiently.</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="panel">
+        <span class="tag-big">Task</span>
+        <h3>Two Channels, One Crop</h3>
+        <p>For each liver cell crop, predict the fluorescent channels from three stains plus the experimental condition:</p>
+        <ul class="brut">
+          <li><b>Channel 0 — BODIPY:</b> lipid droplets.</li>
+          <li><b>Channel 1 — MitoTracker:</b> mitochondria.</li>
+          <li>Inputs: Hoechst, Phalloidin/WGA, Brightfield + condition plane (0–5).</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <span class="tag-big">Contract</span>
+        <h3>Exact Output Shapes</h3>
+        <p>Every validation cell must be written once through <code>prediction_writer.write()</code>:</p>
+        <ul class="brut">
+          <li><b>image:</b> <code>[2, 256, 256]</code> <code>uint16</code></li>
+          <li><b>embedding:</b> <code>[2, 384]</code> <code>float32</code> from official <code>DinoEmbedder.embed_targets()</code></li>
+          <li><b>features:</b> <code>[23]</code> <code>float64</code> from official <code>FeatureExtractorPool</code> — 9 BODIPY + 14 MitoTracker</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <span class="tag-big">Constraint</span>
+        <h3>Box Left Half-Idle</h3>
+        <p>Exp 0 took <b>1 h 48 m 36 s</b> on a 32-core T4 box while CPU, RAM, and inference GPU stayed low.</p>
+        <ul class="brut">
+          <li>Only 4 loader threads of 32 cores.</li>
+          <li>Small batches: train 32, infer 64.</li>
+          <li>Serial inference chain: predict → embed → extract features → write.</li>
+          <li>Trained on only 50,000 of 578,262 cells for 2 epochs.</li>
+        </ul>
+      </article>
+    </div>
+
+    <!-- Pipeline SVG -->
+    <div class="pipeline-wrap">
+      <svg viewBox="0 0 1200 222" role="img" aria-label="Dual-channel prediction pipeline from inputs through two U-Nets, stacking, DINO embedding and feature extraction, to the prediction writer.">
+        <defs>
+          <marker id="arr" markerWidth="11" markerHeight="11" refX="8" refY="3.2" orient="auto">
+            <path d="M0,0 L8,3.2 L0,6.4 Z" fill="#0a0a0a"/>
+          </marker>
+        </defs>
+
+        <!-- Input -->
+        <rect x="22" y="66" width="180" height="96" fill="#0a0a0a"/>
+        <rect x="16" y="60" width="180" height="96" fill="#ffffff" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="106" y="86" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="17" fill="#0a0a0a">INPUTS</text>
+        <text x="106" y="106" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="700" fill="#0a0a0a">3 stains + condition</text>
+        <text x="106" y="123" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">Hoechst · Phalloidin/WGA</text>
+        <text x="106" y="139" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">Brightfield + cond 0..5</text>
+
+        <!-- Branch: BODIPY -->
+        <rect x="256" y="26" width="260" height="80" fill="#0a0a0a"/>
+        <rect x="250" y="20" width="260" height="80" fill="#ffffff" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="380" y="46" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="16" fill="#0a0a0a">CH 0 — BODIPY U-NET</text>
+        <text x="380" y="64" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#0a0a0a">7.77M params · single channel</text>
+        <text x="380" y="80" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">visible MSE · AMP fp16 · rot90</text>
+
+        <!-- Branch: MitoTracker -->
+        <rect x="256" y="122" width="260" height="80" fill="#0a0a0a"/>
+        <rect x="250" y="116" width="260" height="80" fill="#ffffff" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="380" y="142" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="16" fill="#0a0a0a">CH 1 — MITOTRACKER U-NET</text>
+        <text x="380" y="160" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#0a0a0a">7.77M params · single channel</text>
+        <text x="380" y="176" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">target[:, 1:2] · cached checkpoint</text>
+
+        <!-- Stack -->
+        <rect x="566" y="66" width="220" height="96" fill="#0a0a0a"/>
+        <rect x="560" y="60" width="220" height="96" fill="#ffffff" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="670" y="86" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="17" fill="#0a0a0a">STACK</text>
+        <text x="670" y="107" text-anchor="middle" font-family="Courier New, monospace" font-size="12" font-weight="700" fill="#0a0a0a">[B, 2, 256, 256]</text>
+        <text x="670" y="124" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">uint16 · ch0 BODIPY</text>
+        <text x="670" y="140" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">ch1 MitoTracker</text>
+
+        <!-- DINOv2 -->
+        <rect x="836" y="26" width="170" height="80" fill="#0a0a0a"/>
+        <rect x="830" y="20" width="170" height="80" fill="#e7e6df" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="915" y="45" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="16" fill="#0a0a0a">DINOv2 SMALL</text>
+        <text x="915" y="63" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#0a0a0a">embed_targets()</text>
+        <text x="915" y="79" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">[B, 2, 384] f32</text>
+
+        <!-- Feature pool -->
+        <rect x="836" y="122" width="170" height="80" fill="#0a0a0a"/>
+        <rect x="830" y="116" width="170" height="80" fill="#e7e6df" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="915" y="141" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="15" fill="#0a0a0a">FEATURE POOL</text>
+        <text x="915" y="159" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#0a0a0a">23 features · f64</text>
+        <text x="915" y="175" text-anchor="middle" font-family="Courier New, monospace" font-size="10" fill="#565550">9 BODIPY + 14 Mito</text>
+
+        <!-- Writer -->
+        <rect x="1056" y="66" width="128" height="96" fill="#0a0a0a"/>
+        <rect x="1050" y="60" width="128" height="96" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="3"/>
+        <text x="1114" y="86" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="17" fill="#f3f2ec">WRITER</text>
+        <text x="1114" y="106" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#f3f2ec">write(cell_id,</text>
+        <text x="1114" y="121" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#f3f2ec">img, emb, feat)</text>
+        <text x="1114" y="138" text-anchor="middle" font-family="Courier New, monospace" font-size="9" fill="#cdccc4">once per cell</text>
+
+        <!-- Arrows -->
+        <g fill="none" stroke="#0a0a0a" stroke-width="3">
+          <path d="M196 108 L222 108 L222 60 L246 60" marker-end="url(#arr)"/>
+          <path d="M196 108 L222 108 L222 156 L246 156" marker-end="url(#arr)"/>
+          <path d="M510 60 L534 60 L534 108"/>
+          <path d="M510 156 L534 156 L534 108"/>
+          <path d="M534 108 L556 108" marker-end="url(#arr)"/>
+          <path d="M780 108 L804 108 L804 60 L826 60" marker-end="url(#arr)"/>
+          <path d="M780 108 L804 108 L804 156 L826 156" marker-end="url(#arr)"/>
+          <path d="M1000 60 L1024 60 L1024 96 L1046 96" marker-end="url(#arr)"/>
+          <path d="M1000 156 L1024 156 L1024 120 L1046 120" marker-end="url(#arr)"/>
+        </g>
+
+        <text x="600" y="212" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="700" fill="#565550" letter-spacing="1">TRAIN: 2 × U-NET (50,000 CELLS · 2 EPOCHS EACH)  ·  INFER: BATCHED PIPELINE WRITING EXACT CONTRACT</text>
+      </svg>
+      <div class="pipeline-caption">
+        <span>main.py → integration/submission_adapter.py</span>
+        <span>ch0 = BODIPY · ch1 = MitoTracker</span>
+        <span>verified locally by scripts/verify_local.py</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Runtime breakdown -->
+      <article class="panel">
+        <span class="panel-label">Exp 0 · Runtime Split</span>
+        <div class="runtime-total">
+          <div class="big-number">1H 48M 36S</div>
+          <span class="pill solid">6,516 SECONDS TOTAL</span>
+        </div>
+        <div class="stacked-bar" role="img" aria-label="Runtime split: BODIPY training 22.3 percent, MitoTracker training 19.5 percent, inference 54.0 percent, overhead 4.2 percent.">
+          <div class="seg s1" style="width:22.31%" title="BODIPY training: 1,453.6 s (22.3%)">22%</div>
+          <div class="seg s2" style="width:19.54%" title="MitoTracker training: 1,273.4 s (19.5%)">20%</div>
+          <div class="seg s3" style="width:53.96%" title="Inference: 3,516 s (54.0%)">54% INFER</div>
+          <div class="seg s4" style="width:4.19%" title="Overhead: 273 s (4.2%)"></div>
+        </div>
+        <div class="legend">
+          <div class="legend-row"><span class="swatch s1"></span><span>BODIPY train</span><b>24.2 min · 1,453.6 s</b></div>
+          <div class="legend-row"><span class="swatch s2"></span><span>MitoTracker train</span><b>21.2 min · 1,273.4 s</b></div>
+          <div class="legend-row"><span class="swatch s3"></span><span>Inference</span><b>58.6 min · 3,516 s</b></div>
+          <div class="legend-row"><span class="swatch"></span><span>Startup / other overhead</span><b>≈4.5 min · 273 s</b></div>
+        </div>
+        <p class="meter-note">Inference alone was 54% of wall time: 1,151 batches at 3.06 s/it. Training ran ~2.0 it/s (~65 cells/s BODIPY, ~80 cells/s MitoTracker); inference ~21 cells/s.</p>
+      </article>
+
+      <!-- Resource meters -->
+      <article class="panel">
+        <span class="panel-label">Exp 0 · Box Utilization</span>
+        <h3>GPU Peaks Hard, Box Stays Quiet</h3>
+        <div class="meters">
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">GPU train</span>
+              <div class="meter"><div class="meter-fill" style="width:76%"></div></div>
+              <span class="meter-value">avg 76%</span>
+            </div>
+            <div class="meter-note">Peak 100% · GPU was busy, not idle.</div>
+          </div>
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">GPU infer</span>
+              <div class="meter"><div class="meter-fill striped" style="width:40%"></div></div>
+              <span class="meter-value">avg 40%</span>
+            </div>
+            <div class="meter-note">Peak 100% · drops while CPU work runs serially.</div>
+          </div>
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">CPU train</span>
+              <div class="meter"><div class="meter-fill" style="width:7%"></div></div>
+              <span class="meter-value">avg 7%</span>
+            </div>
+          </div>
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">CPU infer</span>
+              <div class="meter"><div class="meter-fill striped" style="width:53%"></div></div>
+              <span class="meter-value">avg 53%</span>
+            </div>
+          </div>
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">RAM peak</span>
+              <div class="meter"><div class="meter-fill" style="width:4%"></div></div>
+              <span class="meter-value">4.84 GB</span>
+            </div>
+            <div class="meter-note">≈4% of 120 GiB usable.</div>
+          </div>
+          <div>
+            <div class="meter-row">
+              <span class="meter-name">VRAM peak</span>
+              <div class="meter"><div class="meter-fill striped" style="width:35%"></div></div>
+              <span class="meter-value">5.54 GB</span>
+            </div>
+            <div class="meter-note">≈35% of 16 GB T4 memory.</div>
+          </div>
+        </div>
+        <p class="meter-note">Measured at Exp 0 settings: 4 threads, train batch 32, infer batch 64.</p>
+      </article>
+    </div>
+
+    <div class="callout">
+      <span class="stamp">Trace Correction</span>
+      <p><b>The first log-only reading was wrong.</b> It said the GPU was “mostly idle”. Run traces corrected that: training GPU averaged <b>76%</b> and inference GPU <b>40%</b> (both peaked at 100%). The real waste was elsewhere: <b>32 CPU cores barely used in training (7%)</b>, <b>4.84 of 120 GiB RAM</b>, <b>5.54 of 16 GB VRAM</b>, and a <b>serial inference pipeline</b> where CPU feature extraction and writing stalled the GPU.</p>
+    </div>
+  </section>
+
+  <!-- ================= 02 WHAT WE DID ================= -->
+  <section id="did">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>What We Did</h2>
+      <p class="section-kicker">Built a contract-safe dual-branch submission, ran the baseline on Crunch, then applied a utilization patch.</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="panel">
+        <span class="tag-big">Built · Channel 0</span>
+        <h3>BODIPY Branch</h3>
+        <p>Single-channel replica of the official U-Net baseline.</p>
+        <ul class="brut">
+          <li><code>UNet(4→1, width 32, depth 4)</code> · 7,766,273 params</li>
+          <li><code>visible_mse_loss</code>, AdamW (<code>lr 1e-3</code>, <code>wd 1e-4</code>), OneCycleLR</li>
+          <li><code>batch_rot90</code> augmentation, mixed precision fp16 on CUDA</li>
+          <li>99.9th-percentile channel scaling from 500 sampled cells</li>
+          <li>Files: <code>src/train_bodipy.py</code>, <code>src/infer_bodipy.py</code>, <code>configs/baseline_bodipy.json</code></li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <span class="tag-big">Built · Channel 1</span>
+        <h3>MitoTracker Branch</h3>
+        <p>Identical baseline trained independently on <code>target[:, 1:2]</code>.</p>
+        <ul class="brut">
+          <li>Separate checkpoint <code>mitotracker_unet.pt</code> + summary</li>
+          <li>Checkpoint cache keyed by path/device/mtime/size, cleared in <code>finally:</code></li>
+          <li>Same U-Net, optimizer, schedule, augmentation, and scaling</li>
+          <li>Files: <code>integration/mitotracker_branch.py</code>, <code>configs/baseline_mitotracker.json</code></li>
+          <li>Non-finite output guard raises instead of silently casting NaN → 0</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <span class="tag-big">Built · Glue</span>
+        <h3>Adapter &amp; Entrypoint</h3>
+        <p>One Crunch-compatible module joining both channels.</p>
+        <ul class="brut">
+          <li><code>main.py</code> exposes exact <code>train()</code> / <code>infer()</code> signatures</li>
+          <li><code>integration/submission_adapter.py</code> stacks <code>[B,2,256,256]</code> uint16, embeds via <code>DinoEmbedder.embed_targets()</code>, measures 23 features via <code>FeatureExtractorPool</code>, validates shapes/dtypes/finiteness, writes once per cell</li>
+          <li>Separate Crunch staging (<code>.crunch_staging/</code>) from GitHub-tracked source</li>
+          <li><code>scripts/verify_local.py</code> mocked end-to-end test passes on CPU</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="stack">
+      <article class="panel">
+        <div class="runtime-total" style="margin-bottom:4px">
+          <div>
+            <span class="panel-label">Exp 0 · Baseline Record</span>
+            <h3 style="margin:0">Submission #1 · Run 153699</h3>
+          </div>
+          <span class="pill solid">SAVED AS COMPARISON BASELINE</span>
+        </div>
+
+        <div class="stat-grid" style="margin-top:16px">
+          <div class="stat">
+            <span class="k">Runtime</span>
+            <span class="v">1H 48M 36S</span>
+            <span class="s">exit 0 · gcp-gpu T4 · 32 cores</span>
+          </div>
+          <div class="stat">
+            <span class="k">Training data</span>
+            <span class="v">50,000 / 578,262</span>
+            <span class="s">per branch · 2 epochs · 1,562 batches/epoch</span>
+          </div>
+          <div class="stat">
+            <span class="k">Quota</span>
+            <span class="v">13H 11M LEFT</span>
+            <span class="s">used 1h 48m of 15h</span>
+          </div>
+          <div class="stat">
+            <span class="k">Score / Rank</span>
+            <span class="v">PENDING</span>
+            <span class="s">prediction 127831 successful · scoring skipped, no target resolved</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start">
+          <div class="loss-block">
+            <div class="loss-branch">
+              <div class="loss-head"><span>BODIPY loss · 1,453.6 s</span><span class="drop">−70.5%</span></div>
+              <div class="loss-row">
+                <span>START</span>
+                <div class="loss-track"><div class="loss-fill dim" style="width:99.5%"></div></div>
+                <span class="loss-val">0.009949</span>
+              </div>
+              <div class="loss-row">
+                <span>END</span>
+                <div class="loss-track"><div class="loss-fill" style="width:29.3%"></div></div>
+                <span class="loss-val">0.002934</span>
+              </div>
+            </div>
+            <div class="loss-branch">
+              <div class="loss-head"><span>MitoTracker loss · 1,273.4 s</span><span class="drop">−54.0%</span></div>
+              <div class="loss-row">
+                <span>START</span>
+                <div class="loss-track"><div class="loss-fill dim" style="width:94.3%"></div></div>
+                <span class="loss-val">0.009434</span>
+              </div>
+              <div class="loss-row">
+                <span>END</span>
+                <div class="loss-track"><div class="loss-fill" style="width:43.4%"></div></div>
+                <span class="loss-val">0.004343</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel flat" style="box-shadow:none;padding:14px 16px">
+            <span class="panel-label">Inference Outputs</span>
+            <ul class="brut">
+              <li><b>1,151 batches</b> · <b>3.06 s/it</b> · 58 min 36 s</li>
+              <li><code>prediction_images.tar</code> — 2.71 GB</li>
+              <li><code>prediction_embedding.parquet</code> — 339 MB</li>
+              <li><code>prediction_features.parquet</code> — 13.3 MB</li>
+              <li>Model checkpoints: 31.1 MB each</li>
+              <li>Scoring skipped: response valid but <code>success=none</code> because no target is resolved; <code>crunch leaderboard</code> reports <code>no target</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="runtime-total" style="margin-bottom:4px">
+          <div>
+            <span class="panel-label">Patch · Box Utilization</span>
+            <h3 style="margin:0">Make The Box Earn Its Rent</h3>
+          </div>
+          <span class="pill hatch">APPLIED LOCALLY · NOT YET RUN ON CRUNCH</span>
+        </div>
+        <p class="small muted" style="margin-top:10px">Same 50,000 cells × 2 epochs per branch, same architecture, loss, seed (42), and schedule — so the next run is a clean speed comparison against Exp 0.</p>
+        <table class="patch-table">
+          <thead>
+            <tr><th>Lever</th><th>Exp 0</th><th>Patched</th><th>Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Loader threads <code>num_threads</code></td><td>4</td><td>16</td><td>Use half the 32-core box for TIFF decode instead of 4 threads.</td></tr>
+            <tr><td>Training <code>batch_size</code></td><td>32</td><td>64</td><td>More work per step; VRAM peak was only 5.54 of 16 GB.</td></tr>
+            <tr><td>Inference <code>infer_batch_size</code></td><td>64</td><td>128</td><td>Fewer loop iterations and GPU launches during 54% of runtime.</td></tr>
+            <tr><td><code>pin_memory=True</code></td><td>Off</td><td>On (CUDA)</td><td>Faster host-to-GPU transfer.</td></tr>
+            <tr><td>GPU copies</td><td>Blocking <code>.to(dev)</code></td><td><code>non_blocking=True</code></td><td>Overlap copies with kernels via pinned memory.</td></tr>
+            <tr><td><code>cudnn.benchmark</code></td><td>Off</td><td>True on CUDA</td><td>Pick faster convolution algorithms for fixed 256×256 shapes.</td></tr>
+            <tr><td>Feature extraction <code>processes</code></td><td>Default</td><td>24</td><td>Parallelize 23-feature measurement across CPU cores.</td></tr>
+            <tr><td>Background writer threads</td><td>2</td><td>4</td><td>Overlap gzip/tar/parquet write with GPU inference.</td></tr>
+            <tr><td>In-flight write queue</td><td>2</td><td>4</td><td>Keep more batches flowing through the serial→parallel boundary.</td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:12px"><b>Still unchanged:</b> <code>DataLoader num_workers=0</code> (threaded dataset is used instead), 50k cells × 2 epochs, and all model/loss settings. <b>Verification:</b> <code>python scripts/verify_local.py</code> passes with updated mock for <code>FeatureExtractorPool(..., processes=...)</code>; VRAM fit at batch 64 / infer 128 still needs a real Crunch run.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= 03 NEXT ================= -->
+  <section id="next">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>What We Can Do Next</h2>
+      <p class="section-kicker">First prove the speed patch, then get a real score, then improve model quality and robustness.</p>
+    </div>
+
+    <div class="track">
+      <div class="track-step current">
+        <span class="phase">Now · Exp 0</span>
+        <h3>Baseline</h3>
+        <p>Contract-safe dual U-Net ran once. 1h 48m 36s. No score yet because no target is resolved.</p>
+      </div>
+      <div class="track-step next">
+        <span class="phase">Next · Exp 1</span>
+        <h3>Speed Patch</h3>
+        <p>Push patched configs, run 50k × 2 again, measure wall-clock and traces vs 6,516 s.</p>
+      </div>
+      <div class="track-step">
+        <span class="phase">Then · Exp 2</span>
+        <h3>Quality</h3>
+        <p>Use real scoring feedback to compare losses, data size, epochs, and joint vs split models.</p>
+      </div>
+      <div class="track-step">
+        <span class="phase">Later · Exp 3+</span>
+        <h3>Calibrate</h3>
+        <p>Fix feature biases, deepen inference overlap, harden packaging and dependencies.</p>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <!-- P0 column -->
+      <div class="stack">
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p0">P0</span><span class="pill solid">Do First</span></div>
+          <h3>Run Patched Exp 1 on Crunch</h3>
+          <p>Push the applied box-utilization patch from <code>.crunch_staging</code> and start a new run on <code>gcp-gpu</code>. Same 50k × 2 settings for a direct comparison.</p>
+          <ul class="brut">
+            <li>Confirm exit 0 and VRAM fits at train batch 64 / infer batch 128.</li>
+            <li>Compare wall-clock and traces against 6,516 s.</li>
+            <li>Check pinned-memory stability and cudnn benchmark warm-up.</li>
+          </ul>
+          <div class="metric"><b>Acceptance:</b> new row in <code>experiments/results.csv</code> with runtime delta and trace stats.</div>
+        </article>
+
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p0">P0</span><span class="pill solid">Blocker</span></div>
+          <h3>Capture First Real Score</h3>
+          <p>Prediction 127831 is <code>successful</code> but scoring was skipped because no target of the data release is resolved yet. Keep checking <code>crunch leaderboard</code>.</p>
+          <ul class="brut">
+            <li>Record score/rank once a target appears.</li>
+            <li>Save component scores: PIXEL, dino_centred, EMBEDDING, feature_cosine.</li>
+            <li>Freeze it as the true baseline for all model changes.</li>
+          </ul>
+          <div class="metric"><b>Acceptance:</b> baseline metrics filled in <code>results.csv</code>, not blank.</div>
+        </article>
+      </div>
+
+      <!-- P1 column -->
+      <div class="stack">
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p1">P1</span><span class="pill hatch">Quality</span></div>
+          <h3>Improve Model Quality</h3>
+          <p>Once a score exists, test one lever at a time against the frozen baseline:</p>
+          <ul class="brut">
+            <li><b>Loss:</b> visible MSE → cell-masked / L1 / cosine / perceptual.</li>
+            <li><b>Data:</b> 50,000 → more of the 578,262 cells; more than 2 epochs.</li>
+            <li><b>Architecture:</b> joint 2-channel U-Net vs two single-channel branches; widen/depth variants.</li>
+            <li><b>Augmentation:</b> keep <code>batch_rot90</code>, test flips if valid.</li>
+          </ul>
+          <div class="metric"><b>Signal:</b> feature_cosine, PIXEL, EMBEDDING per experiment row.</div>
+        </article>
+
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p1">P1</span><span class="pill hatch">Calibration</span></div>
+          <h3>Close Feature Bias Gaps</h3>
+          <p>Compare predicted vs real 23 handcrafted features on validation cells; correct systematic offsets rather than chasing pixel loss only.</p>
+          <ul class="brut">
+            <li><code>results.csv</code> already has bias columns: <code>unmix_ld_area_frac_bias</code>, <code>thr_bright_area_frac_bias</code>.</li>
+            <li>Check morphology shape/size features per channel (9 BODIPY + 14 Mito).</li>
+            <li>Consider post-prediction calibration or loss terms aligned to feature error.</li>
+          </ul>
+          <div class="metric"><b>Signal:</b> shrinks bias columns and lifts feature_cosine.</div>
+        </article>
+      </div>
+
+      <!-- P2 column -->
+      <div class="stack">
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p1">P1</span><span class="pill hatch">Pipeline</span></div>
+          <h3>Push Inference Overlap Further</h3>
+          <p>Exp 0 inference was 58.6 min with GPU avg 40% and CPU avg 53%. The patch adds threads/workers; more headroom remains.</p>
+          <ul class="brut">
+            <li>Try <code>DataLoader num_workers &gt; 0</code> if thread decode still stalls.</li>
+            <li>Overlap U-Net prediction, DINO embedding, feature measurement, and writes with queues / CUDA streams.</li>
+            <li>Raise batch sizes further only while VRAM headroom lasts (Exp 0 peak 5.54 / 16 GB).</li>
+          </ul>
+          <div class="metric"><b>Signal:</b> GPU infer avg 40% → higher, s/it lower.</div>
+        </article>
+
+        <article class="road-card">
+          <div class="priority-head"><span class="priority p2">P2</span><span class="pill">Ops</span></div>
+          <h3>Harden Packaging &amp; Ops</h3>
+          <ul class="brut">
+            <li>Verify whitelisted Linux wheels (<code>vigra</code>, <code>fastfilters</code>) and pin dependency versions.</li>
+            <li>Confirm how <code>Method description.md</code> is picked up by <code>crunch push</code>.</li>
+            <li>Rebuild or delete the stale <code>dist/</code> zip.</li>
+            <li>Keep <code>scripts/verify_local.py</code> as the pre-push gate.</li>
+            <li>Guards now raise on non-finite model outputs before uint16 conversion — keep them.</li>
+          </ul>
+          <div class="metric"><b>Signal:</b> no surprise failures on a clean Crunch run.</div>
+        </article>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="stamp">Immediate Next Command</span>
+      <p>Push the patched submission, create a run with <code>--force-first-train true --runtime gcp-gpu</code>, follow logs, then run <code>crunch run traces</code> and compare GPU/CPU/RAM/VRAM and wall time against run 153699. Only after that compare model-quality experiments against the same baseline row.</p>
+    </div>
+  </section>
+
+  <!-- ================= 04 PROVENANCE ================= -->
+  <section id="appendix">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>Source of Truth</h2>
+      <p class="section-kicker">Everything in this report maps to committed files and experiment records.</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="panel flat">
+        <span class="panel-label">Git State</span>
+        <ul class="brut">
+          <li><code>main</code> = <code>origin/main</code> = <code>feature/broad-liver-bodipy</code> = <code>b0262c8</code></li>
+          <li>Merge commit <code>286ba80</code> brings in main history</li>
+          <li>Latest commit: “Apply box utilization patch for threads, batch size, and GPU copies”</li>
+        </ul>
+      </article>
+      <article class="panel flat">
+        <span class="panel-label">Key Files</span>
+        <ul class="brut">
+          <li><code>main.py</code> · <code>integration/submission_adapter.py</code></li>
+          <li><code>src/train_bodipy.py</code> · <code>src/infer_bodipy.py</code></li>
+          <li><code>integration/mitotracker_branch.py</code></li>
+          <li><code>configs/baseline_bodipy.json</code> · <code>configs/baseline_mitotracker.json</code></li>
+          <li><code>experiments/results.csv</code> · <code>HANDOFF.md</code> · <code>README.md</code></li>
+        </ul>
+      </article>
+      <article class="panel flat">
+        <span class="panel-label">Verification</span>
+        <ul class="brut">
+          <li><code>python scripts/verify_local.py</code> — passes (CPU, mocked <code>crunch_broad_liver_1</code>)</li>
+          <li>Contract checks: exact signatures, output shapes/dtypes, channel order, cache cleanup</li>
+          <li>Real Crunch run confirmed: submission #1, run 153699, exit 0</li>
+          <li>Not yet verified on Crunch: patched runtime speedup, VRAM fit at larger batches, final score</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <h4>Broad Liver 1 · Status Snapshot</h4>
+      <p style="margin:0">Merged branch baseline ran once on Crunch; score pending target resolution; box utilization patch applied locally and waiting for a cloud speed test. Report generated 2026-12-26 from committed run records.</p>
+    </div>
+    <div>
+      <h4>Baseline Facts</h4>
+      <ul>
+        <li>Run 153699 · 1h 48m 36s · exit 0</li>
+        <li>50k / 578,262 cells · 2 epochs · seed 42</li>
+        <li>BODIPY 0.009949 → 0.002934</li>
+        <li>MitoTracker 0.009434 → 0.004343</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Do Next</h4>
+      <ul>
+        <li>Run patched Exp 1 on gcp-gpu</li>
+        <li>Diff runtime + traces vs Exp 0</li>
+        <li>Fill real score when target resolves</li>
+        <li>Then iterate on quality &amp; calibration</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
