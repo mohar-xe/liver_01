@@ -31,3 +31,31 @@ powershell -ExecutionPolicy Bypass -File scripts/crunch_workflow.ps1 -Action che
    powershell -ExecutionPolicy Bypass -File scripts/crunch_workflow.ps1 -Action push -ConfirmSubmit -Message "Dual-branch BODIPY + MitoTracker U-Net baseline"
    ```
 5. On Crunch Hub, create a Run with **Force first train? = Yes** so CrunchDAO trains both models on the full `default` dataset on their GPU and runs inference on all validation cells.
+
+## Exp 0 Run Record (2026-12-26, Cloud Shell)
+
+Commands used:
+
+```bash
+set -a; . ./.env; set +a          # loads CRUNCH_API_KEY
+cd .crunch_staging
+crunch push --no-pip-freeze --main-file main.py -m "Exp 0: dual single-channel U-Net baseline (BODIPY + MitoTracker)"
+crunch run create --submission @last --force-first-train true --runtime gcp-gpu
+crunch run logs 153699 --follow
+crunch run show 153699
+crunch quota
+crunch leaderboard --around 10
+```
+
+Result:
+
+- Submission #1 uploaded; run 153699 created on `gcp-gpu` (T4, 32 cores, 128 GB).
+- Run started 15:33:08 UTC, ended 17:21:45 UTC (1 h 48 m 36 s), exit code 0.
+- Training: BODIPY loss 0.009949 → 0.002934 (1,453.6 s); MitoTracker loss 0.009434 → 0.004343 (1,273.4 s), 50,000 cells × 2 epochs each.
+- Inference: 1,151 batches, 3.06 s/it, 58 min 36 s.
+- Prediction 127831 is still `checking`; `crunch leaderboard` shows `no target` (not ranked yet).
+- Quota used 1 h 48 m 36 s, 13 h 11 m 24 s remaining.
+
+### Box Utilization Patch (planned)
+
+Log analysis shows the GPU was mostly idle: training ran at ~2 it/s (batch 32) and inference at 3 s per batch (64 cells). Main causes: `num_threads: 4` of 32 cores, `DataLoader(num_workers=0)`, small batches, and serial CPU work (feature extraction, DINO embedding, gzip/tar write). Planned fix: raise threads to 16–32, add loader workers, raise batch sizes to 128 / 128–256, increase feature pool and background workers, then train more cells and epochs with the saved time.

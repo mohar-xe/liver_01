@@ -3,7 +3,15 @@
 **Audit date:** 2026-12-24  
 **Project path:** `C:\Users\Oviyazhini\broad-liver-bodipy`  
 **Competition target:** CrunchDAO Broad Liver 1 (`broad-liver-1`, project `outside-quail`)  
-**Status:** Local code, GitHub packaging, and **mocked** end-to-end pipeline checks pass. **NOT yet tested in CrunchDAO's real Linux/GPU environment, NOT yet trained on real data, and NOT yet submitted.** No performance or leaderboard scores exist.
+**Status (updated 2026-12-26):** Local checks, real-package smoke test, and real local `crunch test` all pass. Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is still in `checking` status, so no scores or leaderboard rank exist yet.
+
+**Exp 0 real run facts:**
+- Submission #1: `Exp 0: dual single-channel U-Net baseline (BODIPY + MitoTracker)`, pushed from `.crunch_staging` (`crunch push --no-pip-freeze --main-file main.py`).
+- Run 153699: `gcp-gpu` (NVIDIA T4, 32 CPU cores, 128 GB RAM), `--force-first-train true`, created 15:29:04 UTC, started 15:33:08 UTC, ended 17:21:45 UTC.
+- Training: BODIPY 50,000 of 578,262 cells, 1,562 batches/epoch, 2 epochs, loss 0.009949 → 0.002934, 1,453.6 s. MitoTracker same settings, loss 0.009434 → 0.004343, 1,273.4 s.
+- Inference: 1,151 batches, 3.06 s/it, 58 min 36 s (`prediction_images.tar` 2.71 GB, `prediction_embedding.parquet` 339 MB, `prediction_features.parquet` 13.3 MB).
+- Quota used: 1 h 48 m 36 s of 15 h; 13 h 11 m 24 s left after the run.
+- **Box utilization finding:** the GPU was mostly idle. Training ran at ~65–80 cells/s (~2 it/s per batch of 32) and inference at ~21 cells/s (3.06 s per batch of 64). Causes: `num_threads: 4` on a 32-core box, `DataLoader` with `num_workers=0`, small batches (`32`/`64`), and serial CPU work in the inference loop. The **Box Utilization Patch** plan is in Section 9.
 
 ---
 
@@ -172,5 +180,33 @@ powershell -ExecutionPolicy Bypass -File scripts/stage_crunch.ps1
 ## 8. What the Next Person Should Do First
 
 1. Clone the repository and run `python scripts/verify_local.py` (CPU-only, <15s).
-2. Review Section 5 above and verify Crunch Hub CLI setup + whitelisted packages.
-3. Stage with `scripts/stage_crunch.ps1` and run `crunch push --no-pip-freeze --dry --main-file main.py` before running any real training or submission.
+2. Check the prediction 127831 status and leaderboard position (`crunch run show 153699`, `crunch leaderboard --around 10`).
+3. Apply the Box Utilization Patch in Section 9, test locally, push as submission #2, and start a new run.
+
+---
+
+## 9. Box Utilization Patch (Planned)
+
+Run 153699 used only a small part of the `gcp-gpu` box (32 cores, 128 GB RAM, T4 GPU). The U-Net has 7.77M parameters and a 31 MB checkpoint, so the GPU work is small. Measured limits:
+
+| Phase | Log evidence | Throughput |
+|---|---|---|
+| BODIPY training | 1,562 batches/epoch, ~12 min/epoch, `2.0 it/s` | ~65 cells/s |
+| MitoTracker training | 1,562 batches/epoch, ~10 min/epoch | ~80 cells/s |
+| Inference | 1,151 batches, `3.06 s/it`, 58 min 36 s | ~21 cells/s |
+
+Root causes in the current code/configs:
+
+1. `num_threads: 4` in `configs/baseline_bodipy.json` and `configs/baseline_mitotracker.json`; 28 of 32 cores are unused for data loading.
+2. `torch.utils.data.DataLoader` uses the default `num_workers=0`; batches are collated one at a time in the main process.
+3. `batch_size: 32` and `infer_batch_size: 64` are small for a T4 with 16 GB of memory.
+4. `integration/submission_adapter.py` runs U-Net prediction, `DinoEmbedder.embed_targets`, `FeatureExtractorPool.measure`, and writer calls in one serial chain with a 2-worker background pool.
+5. Training used 50,000 of 578,262 cells and 2 epochs while the run took 1 h 48 m mostly waiting on I/O and CPU.
+
+Planned patch (in order):
+
+1. Set `num_threads` to 16–32 in both configs and add DataLoader worker processes (with a safe `persistent_workers` setting).
+2. Set training `batch_size` to 128 and `infer_batch_size` to 128–256; add `pin_memory=True` and non-blocking copies to GPU.
+3. Raise `FeatureExtractorPool` process count and background queue depth in `integration/submission_adapter.py`.
+4. Re-test with `scripts/verify_local.py` and the real local `crunch test`, then push submission #2 and compare wall-clock time per epoch in the run log.
+5. Use the saved time for more training cells and epochs.

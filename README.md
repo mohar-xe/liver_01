@@ -7,7 +7,7 @@ Code repository for the CrunchDAO **Metabolic Liver Disease Machine Learning Com
 - **Combined CrunchDAO entrypoint:** `main.py` → `integration/submission_adapter.py`
 - **Untouched reference baseline:** [`official_baseline.ipynb`](official_baseline.ipynb) (`70,808` bytes, downloaded reference copy — do not modify)
 
-> **Current status (2026-12-24):** All local syntax, unit, and **mocked** end-to-end `main.train()` → `main.infer()` tests pass on Windows CPU. **Not yet tested in CrunchDAO's real Linux/GPU environment, not yet trained on real competition data, and not yet submitted.** No real training, validation, or leaderboard metrics exist yet ([`experiments/results.csv`](experiments/results.csv) is header-only). See [`HANDOFF.md`](HANDOFF.md) for the full audit and teammate onboarding guide.
+> **Current status (2026-12-26):** Exp 0 (dual single-channel U-Net baseline) is submitted as submission #1 and ran on CrunchDAO `gcp-gpu` (run 153699, exit 0, 1 h 48 m 36 s). Prediction 127831 is still in `checking` status, so no scores or leaderboard position exist yet. The run log shows the GPU was mostly idle: data loading and CPU feature work dominated the runtime. The planned fix is the *Box Utilization Patch* below and in [`HANDOFF.md`](HANDOFF.md). See [`WORKFLOW_SIMPLIFIED.md`](WORKFLOW_SIMPLIFIED.md) for the exact commands used.
 
 ## Repository Structure
 
@@ -50,6 +50,42 @@ Note: `crunch-broad-liver-1[feature-extraction]>=0.2.0` (along with Linux-only w
 - **CrunchDAO submission staging** is kept separate via `scripts/stage_crunch.ps1`, which copies only the files needed by Crunch (`main.py`, `requirements.txt`, `Method description.md`, `src/`, `integration/`, `configs/`, and optional `resources/`) into `.crunch_staging/` (ignored by Git).
 - The existing `scripts/crunch_workflow.ps1` helper continues to work as before.
 
+## Exp 0 Run Record (2026-12-26)
+
+- **Submission:** #1, `Exp 0: dual single-channel U-Net baseline (BODIPY + MitoTracker)`, pushed from `.crunch_staging` with `crunch push --no-pip-freeze --main-file main.py`.
+- **Run:** 153699, runtime `gcp-gpu` (NVIDIA T4, 32 CPU cores, 128 GB RAM), `--force-first-train true`.
+- **Timing:** created 15:29:04 UTC, started 15:33:08 UTC, ended 17:21:45 UTC, duration 1:48:36, exit code 0.
+- **Training:** BODIPY 50,000 of 578,262 cells, 1,562 batches/epoch, 2 epochs, loss 0.009949 → 0.002934, 1,453.6 s. MitoTracker same settings, loss 0.009434 → 0.004343, 1,273.4 s.
+- **Inference:** 1,151 batches, 3.06 s/it, 58 min 36 s. Wrote `prediction_features.parquet` (13.3 MB), `prediction_embedding.parquet` (339 MB), `prediction_images.tar` (2.71 GB).
+- **Model files:** `bodipy_unet.pt` and `mitotracker_unet.pt` (31.1 MB each) plus two train summaries.
+- **Quota used:** 1 h 48 m 36 s of 15 h (13 h 11 m 24 s remaining after the run).
+- **Score:** prediction 127831 is still `checking`; `crunch leaderboard` reports `no target` (no ranked position yet).
+
+## Box Utilization Patch (Planned, Not Applied Yet)
+
+The run log shows the box was underused:
+
+| Phase | Log evidence | Throughput |
+|---|---|---|
+| BODIPY training | 1,562 batches/epoch, ~12 min/epoch, `2.0 it/s` | ~65 cells/s |
+| MitoTracker training | 1,562 batches/epoch, ~10 min/epoch | ~80 cells/s |
+| Inference | 1,151 batches, `3.06 s/it`, 58 min 36 s | ~21 cells/s |
+
+Root causes found in code and configs:
+
+1. `num_threads: 4` in both configs. The GPU box has 32 CPU cores; only 4 threads decode TIFF crops.
+2. `DataLoader` runs with `num_workers=0`; collation is single-process in the main loop.
+3. `batch_size: 32` and `infer_batch_size: 64` are too small for a T4 with 16 GB and a 7.77M-parameter U-Net.
+4. Inference is one serial loop (U-Net predict → DINO embedding → feature pool → gzip/tar write). 3 s per batch is mostly CPU.
+5. Training used only 50,000 cells and 2 epochs, while most of the quota went to waiting for data.
+
+Planned changes before the next submission:
+
+1. Raise `num_threads` to 16–32 in both configs and add DataLoader worker processes.
+2. Raise training `batch_size` to 128 and `infer_batch_size` to 128–256; enable `pin_memory` and non-blocking GPU copies.
+3. Tune `FeatureExtractorPool` process count and background prefetch depth in `integration/submission_adapter.py`.
+4. Spend the saved time on more cells and epochs.
+
 ## Next Steps
 
-See [`HANDOFF.md`](HANDOFF.md) for the complete prioritized checklist, exact CrunchDAO verification steps, and known risks before running real training or submitting.
+See [`HANDOFF.md`](HANDOFF.md) for the complete prioritized checklist, exact CrunchDAO verification steps, and known risks.
